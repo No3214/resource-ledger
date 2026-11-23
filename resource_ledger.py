@@ -91,9 +91,15 @@ def _read_bounded_regular_file(path: Path, max_bytes: int) -> bytes:
         os.O_RDONLY
         | getattr(os, "O_BINARY", 0)
         | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_NOCTTY", 0)
         | getattr(os, "O_CLOEXEC", 0)
     )
-    fd = os.open(path, flags)
+    try:
+        fd = os.open(path, flags)
+    except PermissionError as exc:
+        if os.path.isdir(path):
+            raise IsADirectoryError(errno.EISDIR, "Is a directory", os.fspath(path)) from exc
+        raise
     try:
         mode = os.fstat(fd).st_mode
         if stat.S_ISDIR(mode):

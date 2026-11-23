@@ -459,6 +459,9 @@ class LedgerTests(unittest.TestCase):
         directory.mkdir()
         with self.assertRaises(IsADirectoryError):
             ledger.validate_csv(directory)
+        with mock.patch.object(ledger.os, "open", side_effect=PermissionError(13, "Access is denied")):
+            with self.assertRaises(IsADirectoryError):
+                ledger.validate_csv(directory)
         self.assertEqual(self.cli(directory).returncode, 3)
 
         if hasattr(os, "mkfifo"):
