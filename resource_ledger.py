@@ -6,17 +6,19 @@ import argparse
 import csv
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP, localcontext
+import errno
 from functools import partial
 import io
 import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
 import tempfile
 import unicodedata
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 UNITS = {"electricity": "kWh", "water": "m3", "waste": "kg"}
 REQUIRED = {"month", "site", "metric", "amount", "unit"}
 OPTIONAL = {"activity_count", "activity_unit"}
@@ -84,10 +86,30 @@ def _validate_quoting(text: str) -> None:
         raise ValidationError("malformed CSV: unterminated quoted field")
 
 
+def _read_bounded_regular_file(path: Path, max_bytes: int) -> bytes:
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_CLOEXEC", 0)
+    )
+    fd = os.open(path, flags)
+    try:
+        mode = os.fstat(fd).st_mode
+        if stat.S_ISDIR(mode):
+            raise IsADirectoryError(errno.EISDIR, "Is a directory", os.fspath(path))
+        if not stat.S_ISREG(mode):
+            raise ValidationError("input must be a regular file")
+    except BaseException:
+        os.close(fd)
+        raise
+    with os.fdopen(fd, "rb") as handle:
+        return handle.read(max_bytes + 1)
+
+
 def validate_csv(path: Path) -> list[dict]:
     """Read a bounded UTF-8 CSV. No network, subprocesses, or configuration execution."""
-    with path.open("rb") as handle:
-        payload = handle.read(MAX_BYTES + 1)
+    payload = _read_bounded_regular_file(path, MAX_BYTES)
     if len(payload) > MAX_BYTES:
         raise ValidationError(f"input exceeds {MAX_BYTES} bytes")
     try:

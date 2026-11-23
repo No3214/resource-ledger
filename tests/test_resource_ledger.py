@@ -454,6 +454,30 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(self.cli(self.path, "--output", alias).returncode, 2)
         self.assertEqual(self.path.read_bytes(), original)
 
+    def test_special_files_and_directories_rejected_without_blocking(self):
+        directory = Path(self.temp.name) / "subdir"
+        directory.mkdir()
+        with self.assertRaises(IsADirectoryError):
+            ledger.validate_csv(directory)
+        self.assertEqual(self.cli(directory).returncode, 3)
+
+        if hasattr(os, "mkfifo"):
+            fifo = Path(self.temp.name) / "pipe.csv"
+            os.mkfifo(fifo)
+            with self.assertRaisesRegex(ledger.ValidationError, "regular file"):
+                ledger.validate_csv(fifo)
+            fifo_link = Path(self.temp.name) / "pipe-link.csv"
+            fifo_link.symlink_to(fifo)
+            with self.assertRaisesRegex(ledger.ValidationError, "regular file"):
+                ledger.validate_csv(fifo_link)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "resource_ledger.py"), str(fifo)],
+                capture_output=True, text=True, check=False, timeout=3,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("regular file", result.stderr)
+
+
 
 if __name__ == "__main__":
     unittest.main()
