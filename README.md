@@ -79,9 +79,22 @@ corrected or merged. Quoted UTF-8 CSV and a UTF-8 byte-order mark are supported.
 Unknown, missing or repeated headers, unequal record widths, blank records,
 invalid UTF-8, and malformed quoting fail validation.
 
+## Find missing months at the edges
+
+If your January and February rows are the only records in a quarterly export,
+the CSV alone gives no indication that March is missing. Supply the expected period.
+
+```sh
+python3 resource_ledger.py examples/synthetic.csv --period 2026-01 2026-03 --format markdown
+```
+
+March now appears for both sites. Each March total has zero reporting sites
+and an unknown amount. Both endpoints are inclusive. The tool rejects a
+window that would silently discard any row. The usual report limits apply.
+
 ## What the report means
 
-- Reports include all known sites for every month between the first and last
+- By default, reports include all known sites for every month between the first and last
   input month. A missing site, metric, or intervening month has `amount: null`.
 - `monthly_recorded_totals` add only reported amounts for the **same metric/unit**.
   Each total includes reporting-site count, missing known sites, and coverage.

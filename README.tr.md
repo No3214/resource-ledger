@@ -75,9 +75,22 @@ Aynı ay/saha/metrik için ikinci satır hatadır. Aynı sayıyı taşısa bile 
 desteklenir. Eksik/bilinmeyen/yinelenen başlık, boş satır, sütun sayısı uyuşmazlığı,
 geçersiz UTF-8 ve bozuk tırnaklama hata verir.
 
+## Dönem başında veya sonunda eksik kalan aylar
+
+Üç aylık raporda yalnızca ocak ve şubat kayıtları varsa martın eksik olduğu
+dosyadan anlaşılamaz. Beklenen dönemi şu şekilde belirtebilirsiniz.
+
+```sh
+python3 resource_ledger.py examples/synthetic.csv --period 2026-01 2026-03 --format markdown
+```
+
+Mart iki saha için de görünür. Kayıt veren saha sayısı sıfırdır. Tüketim
+bilinmediği için boş kalır. Başlangıç ve bitiş ayları dahildir. Araç, bir
+kaydı dışarıda bırakacak dönemi reddeder. Mevcut rapor sınırları geçerlidir.
+
 ## Özet nasıl okunur?
 
-- İlk ve son kayıt ayı arasındaki bütün aylar ve girdide görülen bütün sahalar
+- Varsayılan olarak ilk ve son kayıt ayı arasındaki bütün aylar ve girdide görülen bütün sahalar
   gösterilir. Eksik ay, saha veya ölçümün miktarı `null` kalır; sıfır yapılmaz.
 - Aylık toplamlar yalnız **aynı metrik ve birimdeki kayıtları** toplar. Raporda
   kaç sahanın kayıt verdiği ve hangi bilinen sahaların eksik olduğu yazılır.
